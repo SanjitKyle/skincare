@@ -27,6 +27,7 @@ import { PatientDetail } from "./components/views/PatientDetail";
 import { StaffDetail } from "./components/views/StaffDetail";
 import { AppointmentDetail } from "./components/views/AppointmentDetail";
 import { Enquiries } from "./components/views/Enquiries";
+import { MedicalReps } from "./components/views/MedicalReps";
 import Unauthorized from "./components/views/Unauthorized";
 import MobileBottomNav from "./components/MobileBottomNav";
 import RoleRoute from "./components/RoleRoute";
@@ -257,6 +258,11 @@ function App() {
               {/* Enquiry follow-up: Admin, Staff */}
               <Route element={<RoleRoute allowedRoles={[ROLES.ADMIN, ROLES.STAFF]} />}>
                 <Route path="/enquiry-follow-up" element={<Enquiries />} />
+              </Route>
+
+              {/* Medical Representatives: Admin, Doctor, Staff */}
+              <Route element={<RoleRoute allowedRoles={[ROLES.ADMIN, ROLES.DOCTOR, ROLES.STAFF]} />}>
+                <Route path="/medical-reps" element={<MedicalReps />} />
               </Route>
 
               {/* Billing & Services: Admin, Doctor, Staff, Patient */}

@@ -3,7 +3,7 @@ import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Users, CalendarDays, Stethoscope, MessageSquare,
   UsersRound, Pill, Activity, X, Clock, LogOut, ChevronRight,
-  Receipt, Ticket, Sparkles, Settings as SettingsIcon, GraduationCap
+  Receipt, Ticket, Sparkles, Settings as SettingsIcon, GraduationCap, Briefcase
 } from 'lucide-react';
 import { ContextProvider } from '../context/store';
 import { canAccessRoute, ROLE_DETAILS, ROLES } from '../utils/rbac';
@@ -50,7 +50,7 @@ const Sidebar = ({ isMobileOpen, onCloseMobile, onLogout }) => {
     },
     { 
       id: 'odontograms', 
-      label: userRole === ROLES.PATIENT ? 'My Skin Chart' : userRole === ROLES.DOCTOR ? 'Skin Treatment Charts' : 'Skin Treatment Chart', 
+      label: userRole === ROLES.PATIENT ? 'My Skin & Hair Chart' : userRole === ROLES.DOCTOR ? 'Skin & Hair Charts' : 'Skin & Hair Treatment Chart', 
       icon: Activity, 
       path: '/odontograms' 
     },
@@ -74,6 +74,12 @@ const Sidebar = ({ isMobileOpen, onCloseMobile, onLogout }) => {
       children: [
         { id: 'enquiry-follow-up', label: 'Enquiry follow up', icon: Clock, path: '/enquiry-follow-up' }
       ]
+    },
+    {
+      id: 'medical-reps',
+      label: 'Medical Reps',
+      icon: Briefcase,
+      path: '/medical-reps',
     },
   ];
 

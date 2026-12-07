@@ -67,6 +67,12 @@ const EMPLOYMENT_ROLES = ["NURSE", "RECEPTIONIST", "ADMIN", "TECHNICIAN", "BILLI
 const EMPLOYMENT_TYPES = ["FULL_TIME", "PART_TIME", "CONTRACT"];
 const STATUS_OPTIONS   = ["ACTIVE", "ON_LEAVE", "SUSPENDED", "TERMINATED"];
 
+const normalizeEnum = (val, allowed, fallback) => {
+  if (!val) return fallback;
+  const upper = String(val).toUpperCase().replace(/[\s-]+/g, "_").trim();
+  return allowed.includes(upper) ? upper : fallback;
+};
+
 // ─── Icon Map for Module Categories ──────────────────────────────────────────
 export const GROUP_ICONS = {
   patients: Users,
@@ -395,6 +401,13 @@ const StaffModal = ({ isOpen, onClose, onSave, initial }) => {
       setForm({
         ...EMPTY_FORM,
         ...initial,
+        employment: normalizeEnum(initial.employment || initial.role, EMPLOYMENT_ROLES, "RECEPTIONIST"),
+        employmentType: normalizeEnum(
+          initial.employmentType || initial.employment_type,
+          EMPLOYMENT_TYPES,
+          "FULL_TIME"
+        ),
+        status: normalizeEnum(initial.status, STATUS_OPTIONS, "ACTIVE"),
         permissions: Array.isArray(initial.permissions) ? initial.permissions : [],
         emergencyContact: initial.emergencyContact || { name: "", relation: "", phone: "" },
       });

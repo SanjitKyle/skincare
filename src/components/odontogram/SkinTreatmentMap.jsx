@@ -102,8 +102,8 @@ const SkinTreatmentMap = ({ teethData = {}, selectedTooth = null, onSelectTooth 
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(300px,0.95fr)_1fr]">
-        <div className="relative flex min-h-[440px] items-center justify-center overflow-hidden rounded-2xl border border-rose-100 bg-white p-4 sm:p-6">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(280px,0.95fr)_1fr]">
+        <div className="relative flex min-h-[340px] sm:min-h-[440px] items-center justify-center overflow-hidden rounded-2xl border border-rose-100 bg-white p-3 sm:p-6">
           <div className={`relative w-full ${activeView === 'Face' ? 'max-w-[280px] aspect-[2/3]' : 'max-w-[240px] aspect-[10/17]'}`}>
             {activeView === 'Face' ? (
               <svg viewBox="0 0 200 300" className="absolute inset-0 h-full w-full drop-shadow-[0_14px_16px_rgba(115,66,54,0.12)]" aria-label="Facial skin treatment map">

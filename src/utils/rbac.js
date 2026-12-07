@@ -92,6 +92,7 @@ export const ROUTE_PERMISSIONS = {
   '/staff': [ROLES.ADMIN, ROLES.STAFF],
   '/enquiries': [ROLES.ADMIN, ROLES.STAFF, ROLES.PATIENT],
   '/enquiry-follow-up': [ROLES.ADMIN, ROLES.STAFF],
+  '/medical-reps': [ROLES.ADMIN, ROLES.DOCTOR, ROLES.STAFF],
   '/test-reports': [ROLES.ADMIN, ROLES.STAFF, ROLES.PATIENT],
   '/inventory': [ROLES.ADMIN, ROLES.STAFF],
   '/pricing': [ROLES.ADMIN],
@@ -178,6 +179,17 @@ export const PERMISSION_GROUPS = [
     ],
   },
   {
+    id: "medical_reps",
+    label: "Medical Representatives",
+    description: "External pharma/skincare reps, visit logs, and sample tracking",
+    perms: [
+      { id: "VIEW_MR", label: "View Medical Reps", action: "view", desc: "View MR directory, visits, and sample logs" },
+      { id: "MANAGE_MR", label: "Add MR & Log Visits", action: "create", desc: "Register MRs and log clinic visits/samples" },
+      { id: "EDIT_MR", label: "Edit MR & Visits", action: "edit", desc: "Update MR details and visit statuses" },
+      { id: "DELETE_MR", label: "Delete MR & Visits", action: "delete", isDestructive: true, desc: "Remove MR or visit records" },
+    ],
+  },
+  {
     id: "operations",
     label: "Operations & Admin",
     description: "Clinic supplies, inventory, and staff privilege management",
@@ -207,6 +219,7 @@ export const STAFF_ROLE_PRESETS = [
       "VIEW_QUEUE", "MANAGE_QUEUE", "ISSUE_TOKEN",
       "VIEW_ODONTOGRAM",
       "VIEW_ENQUIRY", "MANAGE_ENQUIRY", "EDIT_ENQUIRY",
+      "VIEW_MR", "MANAGE_MR", "EDIT_MR",
       "MANAGE_FOLLOW_UP", "EDIT_FOLLOW_UP",
       "PROCESS_BILLING", "VIEW_REPORTS",
     ],
@@ -277,6 +290,7 @@ export const STAFF_ROLE_PRESETS = [
       "VIEW_LAB_TRACKER", "MANAGE_LAB_TRACKER",
       "PROCESS_BILLING", "VIEW_REPORTS", "MANAGE_INVENTORY", "MANAGE_STAFF",
       "VIEW_ENQUIRY", "MANAGE_ENQUIRY", "EDIT_ENQUIRY", "DELETE_ENQUIRY",
+      "VIEW_MR", "MANAGE_MR", "EDIT_MR", "DELETE_MR",
       "MANAGE_FOLLOW_UP", "EDIT_FOLLOW_UP", "DELETE_FOLLOW_UP",
     ],
   },
@@ -294,6 +308,7 @@ export const STAFF_ROLE_PRESETS = [
       "VIEW_QUEUE",
       "VIEW_ODONTOGRAM",
       "VIEW_ENQUIRY",
+      "VIEW_MR",
       "VIEW_REPORTS",
     ],
   },
@@ -369,6 +384,7 @@ export const STAFF_ROUTE_PERMISSIONS = {
   '/follow-up': ['MANAGE_FOLLOW_UP'],
   '/enquiries': ['VIEW_ENQUIRY'],
   '/enquiry-follow-up': ['VIEW_ENQUIRY'],
+  '/medical-reps': ['VIEW_MR'],
   '/billing': ['PROCESS_BILLING'],
   '/staff': ['MANAGE_STAFF'],
   '/inventory': ['MANAGE_INVENTORY'],
@@ -465,6 +481,15 @@ export const expandStaffPermissions = (perms = []) => {
     set.add('DELETE_ENQUIRY');
   }
 
+  // Medical Representatives
+  if (
+    set.has('MANAGE_MR') ||
+    set.has('EDIT_MR') ||
+    set.has('DELETE_MR')
+  ) {
+    set.add('VIEW_MR');
+  }
+
   // Queue
   if (
     set.has('VIEW_QUEUE') ||
@@ -556,6 +581,7 @@ export const hasPermission = (permission, user = getCurrentUser()) => {
       'VIEW_APPOINTMENT', 'CREATE_APPOINTMENT', 'EDIT_APPOINTMENT', 'CANCEL_APPOINTMENT',
       'VIEW_QUEUE', 'MANAGE_QUEUE', 'ISSUE_TOKEN',
       'VIEW_ODONTOGRAM', 'CREATE_ODONTOGRAM', 'EDIT_ODONTOGRAM',
+      'VIEW_MR', 'MANAGE_MR', 'EDIT_MR',
       'MANAGE_FOLLOW_UP', 'EDIT_FOLLOW_UP', 'VIEW_REPORTS'
     ];
     return doctorAllowed.includes(targetPerm);

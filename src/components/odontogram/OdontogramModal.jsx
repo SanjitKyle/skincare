@@ -4,6 +4,7 @@ import {
   Trash2, User, Layers, Loader2, RefreshCw, ArrowRight, ArrowLeft
 } from 'lucide-react';
 import SkinTreatmentMap, { SKIN_REGIONS } from './SkinTreatmentMap';
+import HairTreatmentMap, { HAIR_REGIONS, HAIR_CONDITION_LABELS } from './HairTreatmentMap';
 import { CONDITION_COLORS } from './Tooth';
 import { ContextProvider } from '../../context/store';
 import { 
@@ -24,6 +25,18 @@ const PROCEDURE_PRESETS = [
   { name: 'Scar revision', material: 'laser', code: 'SKIN-SCAR', defaultCost: 500, defaultStatus: 'implant' },
   { name: 'Fine-line treatment', material: 'serum', code: 'SKIN-LINES', defaultCost: 300, defaultStatus: 'fracture' },
   { name: 'Pigmentation treatment', material: 'serum', code: 'SKIN-PIGMENT', defaultCost: 220, defaultStatus: 'veneer' },
+];
+
+// Hair & scalp treatment options mapped to the same condition codes for API compatibility.
+const HAIR_PROCEDURE_PRESETS = [
+  { name: 'Hair fall & density plan', material: 'topical', code: 'HAIR-FALL', defaultCost: 180, defaultStatus: 'caries' },
+  { name: 'PRP / GFC scalp therapy', material: 'prp', code: 'HAIR-PRP', defaultCost: 450, defaultStatus: 'filled' },
+  { name: 'FUE hair transplant', material: 'graft', code: 'HAIR-FUE', defaultCost: 1500, defaultStatus: 'crown' },
+  { name: 'LLLT laser hair therapy', material: 'laser', code: 'HAIR-LASER', defaultCost: 350, defaultStatus: 'root_canal' },
+  { name: 'Scalp & dandruff care', material: 'topical', code: 'HAIR-SCALP', defaultCost: 120, defaultStatus: 'extracted' },
+  { name: 'Scalp mesotherapy', material: 'serum', code: 'HAIR-MESO', defaultCost: 300, defaultStatus: 'implant' },
+  { name: 'Alopecia spot treatment', material: 'topical', code: 'HAIR-ALOPECIA', defaultCost: 250, defaultStatus: 'fracture' },
+  { name: 'Topical regrowth regimen', material: 'serum', code: 'HAIR-REGROW', defaultCost: 140, defaultStatus: 'veneer' },
 ];
 
 export const OdontogramModal = ({
@@ -62,6 +75,7 @@ export const OdontogramModal = ({
   const [dentitionType, setDentitionType] = useState('permanent');
   const [notation, setNotation] = useState('universal');
   const [mobileTab, setMobileTab] = useState('chart'); // 'chart' | 'procedures'
+  const [chartCategory, setChartCategory] = useState('hair'); // 'hair' | 'skin'
   const [activeTool, setActiveTool] = useState('caries');
   const [selectedToothFdi, setSelectedToothFdi] = useState(null);
   const [teethData, setTeethData] = useState({});
@@ -176,11 +190,16 @@ export const OdontogramModal = ({
       setNotation(initialData.notation || 'universal');
       
       if (initialData.teeth) {
-        if (Array.isArray(initialData.teeth)) {
-          setTeethData(transformBackendTeethToMap(initialData.teeth));
-        } else {
-          setTeethData(initialData.teeth);
-        }
+        const mapped = Array.isArray(initialData.teeth)
+          ? transformBackendTeethToMap(initialData.teeth)
+          : initialData.teeth;
+        setTeethData(mapped);
+        const vals = Object.values(mapped || {}).filter(
+          (t) => t && (t.condition || t.status) && (t.condition || t.status) !== 'sound'
+        );
+        const hasHair = vals.some((t) => Number(t.toothNumber) >= 19);
+        const hasSkin = vals.some((t) => Number(t.toothNumber) > 0 && Number(t.toothNumber) < 19);
+        setChartCategory(hasHair || !hasSkin ? 'hair' : 'skin');
       }
       setGeneralNotes(initialData.generalNotes || '');
 
@@ -219,7 +238,9 @@ export const OdontogramModal = ({
       return;
     }
 
-    const matchingPreset = PROCEDURE_PRESETS.find((p) => p.defaultStatus === activeTool);
+    const isHairZone = chartCategory === 'hair' || Number(toothKey) >= 19;
+    const activePresets = isHairZone ? HAIR_PROCEDURE_PRESETS : PROCEDURE_PRESETS;
+    const matchingPreset = activePresets.find((p) => p.defaultStatus === activeTool);
     const existing = teethData[toothKey] || {};
 
     const newToothData = {
@@ -228,7 +249,10 @@ export const OdontogramModal = ({
       status: activeTool,
       condition: activeTool,
       surfaces: [],
-      procedure: existing.procedure || matchingPreset?.name || 'Skin treatment',
+      procedure:
+        existing.procedure ||
+        matchingPreset?.name ||
+        (isHairZone ? 'Hair & scalp treatment' : 'Skin treatment'),
       material: existing.material || matchingPreset?.material || 'composite',
       cost: existing.cost !== undefined ? existing.cost : (matchingPreset?.defaultCost || 150),
       treatmentStatus: existing.treatmentStatus || 'diagnosed',
@@ -360,7 +384,7 @@ export const OdontogramModal = ({
               </div>
               <div className="min-w-0">
                 <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight truncate">
-                  {initialData ? `Skin treatment map: ${initialData.patientName || 'Patient'}` : 'Skin treatment plan'}
+                  {initialData ? `Treatment map: ${initialData.patientName || 'Patient'}` : 'Skin & Hair treatment plan'}
                 </h2>
                 <p className="text-[11px] sm:text-xs text-slate-500 font-medium truncate">
                   Select a treatment focus and tap an area on the map.
@@ -393,7 +417,7 @@ export const OdontogramModal = ({
         {/* PATIENT CONTEXT BAR */}
         <div className="p-3 sm:px-6 sm:py-3 bg-slate-50 border-b border-slate-200/80 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-2.5 sm:gap-4 text-xs shrink-0">
           {/* Patient Selector */}
-          <div className="flex items-center gap-2 flex-1 min-w-[180px]">
+          <div className="flex items-center gap-2 flex-1 min-w-0">
             <div className="p-1 rounded-lg bg-white border border-slate-200 text-blue-700 shrink-0">
               <User className="w-3.5 h-3.5" />
             </div>
@@ -443,7 +467,7 @@ export const OdontogramModal = ({
           </div>
 
           {/* Doctor Selector */}
-          <div className="flex items-center gap-2 flex-1 sm:flex-none">
+          <div className="flex items-center gap-2 flex-1 sm:flex-none min-w-0">
             <span className="font-extrabold text-slate-700 uppercase tracking-wider text-[11px] shrink-0">Practitioner:</span>
             {isDoctor ? (
               <div className="bg-white border border-teal-200 rounded-xl px-3 py-1.5 font-bold text-teal-800 text-xs shadow-2xs flex items-center gap-1.5">
@@ -479,7 +503,7 @@ export const OdontogramModal = ({
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <span>Skin treatment map</span>
+              <span>{chartCategory === 'hair' ? 'Hair & Scalp map' : 'Skin & Hair map'}</span>
             </button>
             <button
               type="button"
@@ -510,14 +534,40 @@ export const OdontogramModal = ({
             
             {/* MODERN TOOL PALETTE (VIBRANT CLINICAL BRUSH) */}
             <div className="bg-white p-3 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-sm">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2 mb-3 sm:mb-3.5">
-                <div className="flex items-center gap-2">
-                  <div className="p-1.5 rounded-lg bg-blue-50 text-blue-700">
-                    <Layers className="w-4 h-4" />
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 sm:mb-3.5">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="flex items-center gap-2">
+                    <div className="p-1.5 rounded-lg bg-blue-50 text-blue-700">
+                      <Layers className="w-4 h-4" />
+                    </div>
+                    <span className="text-xs font-black text-slate-800 uppercase tracking-wider">
+                      Treatment focus
+                    </span>
                   </div>
-                  <span className="text-xs font-black text-slate-800 uppercase tracking-wider">
-                    Treatment focus
-                  </span>
+                  <div className="inline-flex rounded-xl bg-slate-100 p-1">
+                    <button
+                      type="button"
+                      onClick={() => setChartCategory('hair')}
+                      className={`px-3 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                        chartCategory === 'hair'
+                          ? 'bg-amber-600 text-white shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Hair & Scalp Map
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setChartCategory('skin')}
+                      className={`px-3 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                        chartCategory === 'skin'
+                          ? 'bg-rose-600 text-white shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Skin Map
+                    </button>
+                  </div>
                 </div>
                 <span className="text-[10px] sm:text-xs text-slate-400 font-medium">
                   Choose a concern, then select an area on the map
@@ -526,17 +576,30 @@ export const OdontogramModal = ({
 
               {/* Tool Pills Grid */}
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                {[
-                  { id: 'caries', label: 'Acne & breakouts', bg: 'bg-red-500', active: 'bg-red-500 text-white shadow-red-500/25 border-red-600', dot: 'bg-red-500' },
-                  { id: 'filled', label: 'Hydration & barrier', bg: 'bg-blue-600', active: 'bg-blue-600 text-white shadow-blue-500/25 border-blue-700', dot: 'bg-blue-600' },
-                  { id: 'crown', label: 'Chemical peel', bg: 'bg-amber-500', active: 'bg-amber-500 text-white shadow-amber-500/25 border-amber-600', dot: 'bg-amber-500' },
-                  { id: 'root_canal', label: 'Laser therapy', bg: 'bg-orange-500', active: 'bg-orange-500 text-white shadow-orange-500/25 border-orange-600', dot: 'bg-orange-500' },
-                  { id: 'extracted', label: 'Irritation review', bg: 'bg-slate-500', active: 'bg-slate-600 text-white shadow-slate-500/25 border-slate-700', dot: 'bg-slate-500' },
-                  { id: 'implant', label: 'Scar revision', bg: 'bg-purple-600', active: 'bg-purple-600 text-white shadow-purple-500/25 border-purple-700', dot: 'bg-purple-600' },
-                  { id: 'fracture', label: 'Fine-line treatment', bg: 'bg-pink-500', active: 'bg-pink-500 text-white shadow-pink-500/25 border-pink-600', dot: 'bg-pink-500' },
-                  { id: 'veneer', label: 'Pigmentation care', bg: 'bg-cyan-500', active: 'bg-cyan-500 text-white shadow-cyan-500/25 border-cyan-600', dot: 'bg-cyan-500' },
-                  { id: 'sound', label: 'Clear area', bg: 'bg-emerald-500', active: 'bg-slate-900 text-white shadow-slate-900/25 border-slate-900', dot: 'bg-emerald-500' },
-                ].map((tool) => (
+                {(chartCategory === 'hair'
+                  ? [
+                      { id: 'caries', label: 'Hair fall / Thinning', bg: 'bg-red-500', active: 'bg-red-500 text-white shadow-red-500/25 border-red-600', dot: 'bg-red-500' },
+                      { id: 'filled', label: 'PRP / GFC therapy', bg: 'bg-blue-600', active: 'bg-blue-600 text-white shadow-blue-500/25 border-blue-700', dot: 'bg-blue-600' },
+                      { id: 'crown', label: 'Hair transplant (FUE)', bg: 'bg-amber-500', active: 'bg-amber-500 text-white shadow-amber-500/25 border-amber-600', dot: 'bg-amber-500' },
+                      { id: 'root_canal', label: 'Laser hair therapy', bg: 'bg-orange-500', active: 'bg-orange-500 text-white shadow-orange-500/25 border-orange-600', dot: 'bg-orange-500' },
+                      { id: 'extracted', label: 'Dandruff / Scalp care', bg: 'bg-slate-500', active: 'bg-slate-600 text-white shadow-slate-500/25 border-slate-700', dot: 'bg-slate-500' },
+                      { id: 'implant', label: 'Mesotherapy', bg: 'bg-purple-600', active: 'bg-purple-600 text-white shadow-purple-500/25 border-purple-700', dot: 'bg-purple-600' },
+                      { id: 'fracture', label: 'Alopecia spot care', bg: 'bg-pink-500', active: 'bg-pink-500 text-white shadow-pink-500/25 border-pink-600', dot: 'bg-pink-500' },
+                      { id: 'veneer', label: 'Topical regrowth', bg: 'bg-cyan-500', active: 'bg-cyan-500 text-white shadow-cyan-500/25 border-cyan-600', dot: 'bg-cyan-500' },
+                      { id: 'sound', label: 'Clear area', bg: 'bg-emerald-500', active: 'bg-slate-900 text-white shadow-slate-900/25 border-slate-900', dot: 'bg-emerald-500' },
+                    ]
+                  : [
+                      { id: 'caries', label: 'Acne & breakouts', bg: 'bg-red-500', active: 'bg-red-500 text-white shadow-red-500/25 border-red-600', dot: 'bg-red-500' },
+                      { id: 'filled', label: 'Hydration & barrier', bg: 'bg-blue-600', active: 'bg-blue-600 text-white shadow-blue-500/25 border-blue-700', dot: 'bg-blue-600' },
+                      { id: 'crown', label: 'Chemical peel', bg: 'bg-amber-500', active: 'bg-amber-500 text-white shadow-amber-500/25 border-amber-600', dot: 'bg-amber-500' },
+                      { id: 'root_canal', label: 'Laser therapy', bg: 'bg-orange-500', active: 'bg-orange-500 text-white shadow-orange-500/25 border-orange-600', dot: 'bg-orange-500' },
+                      { id: 'extracted', label: 'Irritation review', bg: 'bg-slate-500', active: 'bg-slate-600 text-white shadow-slate-500/25 border-slate-700', dot: 'bg-slate-500' },
+                      { id: 'implant', label: 'Scar revision', bg: 'bg-purple-600', active: 'bg-purple-600 text-white shadow-purple-500/25 border-purple-700', dot: 'bg-purple-600' },
+                      { id: 'fracture', label: 'Fine-line treatment', bg: 'bg-pink-500', active: 'bg-pink-500 text-white shadow-pink-500/25 border-pink-600', dot: 'bg-pink-500' },
+                      { id: 'veneer', label: 'Pigmentation care', bg: 'bg-cyan-500', active: 'bg-cyan-500 text-white shadow-cyan-500/25 border-cyan-600', dot: 'bg-cyan-500' },
+                      { id: 'sound', label: 'Clear area', bg: 'bg-emerald-500', active: 'bg-slate-900 text-white shadow-slate-900/25 border-slate-900', dot: 'bg-emerald-500' },
+                    ]
+                ).map((tool) => (
                   <button
                     key={tool.id}
                     type="button"
@@ -555,11 +618,19 @@ export const OdontogramModal = ({
 
             </div>
 
-            <SkinTreatmentMap
-              teethData={teethData}
-              selectedTooth={selectedToothFdi}
-              onSelectTooth={handleSelectTooth}
-            />
+            {chartCategory === 'hair' ? (
+              <HairTreatmentMap
+                teethData={teethData}
+                selectedTooth={selectedToothFdi}
+                onSelectTooth={handleSelectTooth}
+              />
+            ) : (
+              <SkinTreatmentMap
+                teethData={teethData}
+                selectedTooth={selectedToothFdi}
+                onSelectTooth={handleSelectTooth}
+              />
+            )}
 
             {/* QUICK ACTIONS & RESET */}
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 bg-white p-3.5 sm:p-4.5 rounded-2xl border border-slate-200/90 shadow-2xs">
@@ -671,13 +742,17 @@ export const OdontogramModal = ({
                         <div className="flex items-center justify-between mb-2 pl-1">
                           <div className="flex items-center gap-1.5 sm:gap-2">
                             <span className="px-2 py-0.5 rounded-lg bg-slate-900 text-white font-black text-[11px] sm:text-xs shadow-2xs">
-                              {SKIN_REGIONS[tooth.toothNumber]?.label || `Area ${tooth.toothNumber}`}
+                              {SKIN_REGIONS[tooth.toothNumber]?.label ||
+                                HAIR_REGIONS[tooth.toothNumber]?.label ||
+                                `Area ${tooth.toothNumber}`}
                             </span>
                             <span
                               className="text-[11px] sm:text-xs font-black px-2 py-0.5 rounded-md"
                               style={{ backgroundColor: `${meta.bg}15`, color: meta.border }}
                             >
-                              {meta.label}
+                              {Number(tooth.toothNumber) >= 19
+                                ? HAIR_CONDITION_LABELS[tooth.condition] || meta.label
+                                : meta.label}
                             </span>
                           </div>
 
@@ -775,10 +850,11 @@ export const OdontogramModal = ({
                 type="button"
                 onClick={handleSaveForm}
                 disabled={isSaving}
-                className="flex-1 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-700 hover:to-teal-700 text-white font-black text-[11px] sm:text-xs shadow-lg shadow-cyan-600/25 transition-all flex items-center justify-center gap-1.5 sm:gap-2 uppercase tracking-wider cursor-pointer disabled:opacity-50 hover:scale-[1.02]"
+                className="flex-1 px-3 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-700 hover:to-teal-700 text-white font-black text-[11px] sm:text-xs shadow-lg shadow-cyan-600/25 transition-all flex items-center justify-center gap-1.5 sm:gap-2 uppercase tracking-wider cursor-pointer disabled:opacity-50 hover:scale-[1.02]"
               >
-                {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                {isSaving ? 'Saving...' : 'Save treatment plan'}
+                {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" /> : <Save className="w-3.5 h-3.5 shrink-0" />}
+                <span className="sm:hidden">{isSaving ? 'Saving...' : 'Save Plan'}</span>
+                <span className="hidden sm:inline">{isSaving ? 'Saving...' : 'Save treatment plan'}</span>
               </button>
             </div>
           </div>

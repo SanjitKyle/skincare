@@ -420,9 +420,29 @@ export const Odontograms = () => {
 
                       {/* Map Type */}
                       <td className="py-4 px-4 align-middle whitespace-nowrap">
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-extrabold uppercase bg-slate-100 text-slate-700 border border-slate-200">
-                          Skin Map
-                        </span>
+                        {(() => {
+                          const teethArr = Array.isArray(item?.teeth)
+                            ? item.teeth
+                            : item?.teeth && typeof item.teeth === 'object'
+                              ? Object.values(item.teeth)
+                              : [];
+                          const active = teethArr.filter(
+                            (t) => t && (t.condition || t.status) && (t.condition || t.status) !== 'sound'
+                          );
+                          const hasHair = active.some((t) => Number(t.toothNumber) >= 19);
+                          const hasSkin = active.some((t) => Number(t.toothNumber) > 0 && Number(t.toothNumber) < 19);
+                          const badge =
+                            hasHair && hasSkin
+                              ? { label: 'Skin & Hair', cls: 'bg-cyan-50 text-cyan-700 border-cyan-200' }
+                              : hasHair
+                                ? { label: 'Hair Map', cls: 'bg-amber-50 text-amber-800 border-amber-200' }
+                                : { label: 'Skin Map', cls: 'bg-slate-100 text-slate-700 border-slate-200' };
+                          return (
+                            <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-extrabold uppercase border ${badge.cls}`}>
+                              {badge.label}
+                            </span>
+                          );
+                        })()}
                       </td>
 
                       {/* Areas with plans */}
