@@ -28,6 +28,7 @@ import { StaffDetail } from "./components/views/StaffDetail";
 import { AppointmentDetail } from "./components/views/AppointmentDetail";
 import { Enquiries } from "./components/views/Enquiries";
 import { MedicalReps } from "./components/views/MedicalReps";
+import { MedicineInventory } from "./components/views/MedicineInventory";
 import Unauthorized from "./components/views/Unauthorized";
 import MobileBottomNav from "./components/MobileBottomNav";
 import RoleRoute from "./components/RoleRoute";
@@ -280,9 +281,9 @@ function App() {
               {/* Redirect removed products & supplies route */}
               <Route path="/lab-tracker" element={<Navigate to="/dashboard" replace />} />
 
-              {/* Inventory: Admin, Staff */}
-              <Route element={<RoleRoute allowedRoles={[ROLES.ADMIN, ROLES.STAFF]} />}>
-                <Route path="/inventory" element={<EmptyView title="Inventory" />} />
+              {/* Inventory: Admin, Doctor, Staff */}
+              <Route element={<RoleRoute allowedRoles={[ROLES.ADMIN, ROLES.DOCTOR, ROLES.STAFF]} />}>
+                <Route path="/inventory" element={<MedicineInventory />} />
               </Route>
 
               {/* Test Reports: Admin, Staff, Patient (Restricted from Doctor) */}

@@ -3,7 +3,7 @@ import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Users, CalendarDays, Stethoscope, MessageSquare,
   UsersRound, Pill, Activity, X, Clock, LogOut, ChevronRight,
-  Receipt, Ticket, Sparkles, Settings as SettingsIcon, GraduationCap, Briefcase
+  Receipt, Ticket, Sparkles, Settings as SettingsIcon, GraduationCap, Briefcase, Package
 } from 'lucide-react';
 import { ContextProvider } from '../context/store';
 import { canAccessRoute, ROLE_DETAILS, ROLES } from '../utils/rbac';
@@ -59,6 +59,12 @@ const Sidebar = ({ isMobileOpen, onCloseMobile, onLogout }) => {
       label: userRole === ROLES.PATIENT || userRole === ROLES.DOCTOR ? 'My Prescriptions' : 'Prescriptions', 
       icon: Pill, 
       path: '/prescriptions' 
+    },
+    {
+      id: 'inventory',
+      label: 'Medicine Inventory',
+      icon: Package,
+      path: '/inventory',
     },
     { 
       id: 'billing', 

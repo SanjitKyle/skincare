@@ -46,6 +46,14 @@ button, a, [role="button"] {
 
 html, body, button, input, select, textarea {
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 @theme {
@@ -54,63 +62,145 @@ html, body, button, input, select, textarea {
 
 @layer base {
   body {
-    @apply bg-slate-100 text-slate-900 antialiased selection:bg-cyan-600/30 selection:text-cyan-950;
+    @apply bg-[#f4f8fb] text-slate-900 antialiased text-[15px] leading-relaxed selection:bg-cyan-500/25 selection:text-cyan-950;
+    background-image:
+      radial-gradient(at 0% 0%, rgba(6, 182, 212, 0.08) 0px, transparent 50%),
+      radial-gradient(at 100% 0%, rgba(20, 184, 166, 0.07) 0px, transparent 48%),
+      radial-gradient(at 80% 100%, rgba(59, 130, 246, 0.05) 0px, transparent 45%);
+    background-attachment: fixed;
+  }
+
+  h1, h2, h3, h4 {
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+
+  h1 {
+    @apply text-2xl sm:text-3xl md:text-[32px] font-extrabold text-slate-900;
+  }
+
+  h2 {
+    @apply text-xl sm:text-2xl font-extrabold text-slate-900;
+  }
+
+  h3 {
+    @apply text-base sm:text-lg font-bold text-slate-900;
+  }
+
+  p {
+    line-height: 1.55;
+  }
+
+  label {
+    letter-spacing: 0.01em;
+  }
+
+  button {
+    letter-spacing: 0.005em;
+  }
+
+  /* Refined slim custom scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background-color: rgba(148, 163, 184, 0.4);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(8, 145, 178, 0.55);
   }
 }
 
 @layer utilities {
   .saas-card {
-    @apply bg-white border border-slate-300 shadow-sm rounded-none overflow-hidden transition-none;
+    @apply bg-white/95 backdrop-blur-xs border border-slate-200/90 shadow-sm hover:shadow-md rounded-2xl overflow-hidden transition-all duration-200;
   }
   
   .saas-table th {
-    @apply text-left text-xs font-bold text-slate-700 uppercase tracking-wider py-3 px-4 bg-slate-100 border-b border-slate-300;
+    @apply text-left text-[11px] font-extrabold text-slate-500 uppercase tracking-wider py-3.5 px-4 bg-slate-50/90 border-b border-slate-200/90;
   }
   
   .saas-table td {
-    @apply py-2 px-4 border-b border-slate-200 text-sm text-slate-800;
+    @apply py-3 px-4 border-b border-slate-100 text-sm text-slate-800 transition-colors;
   }
 
   .saas-table tr:hover td {
-    @apply bg-slate-50;
+    @apply bg-cyan-50/40;
   }
 
   .glass-header {
-    @apply bg-white border-b border-slate-300 shadow-sm z-40;
+    @apply bg-white/85 backdrop-blur-xl border-b border-slate-200/80 shadow-[0_1px_12px_rgba(15,23,42,0.05)] z-40;
   }
 
   .glass-panel {
-    @apply bg-slate-900 border-r border-slate-800 text-slate-300 z-50;
+    @apply bg-slate-900 border-r border-slate-800/90 text-slate-300 z-50 shadow-[4px_0_24px_rgba(15,23,42,0.12)];
   }
 
   .premium-gradient-text {
-    @apply text-slate-900 font-black;
+    @apply bg-gradient-to-r from-cyan-700 via-teal-600 to-emerald-600 bg-clip-text text-transparent font-black;
   }
   
   .premium-button {
-    @apply bg-blue-700 text-white font-bold px-4 py-2 rounded-none border border-blue-800 hover:bg-blue-800 transition-colors shadow-sm;
+    @apply bg-gradient-to-r from-cyan-600 to-teal-600 text-white font-bold px-4 py-2.5 rounded-xl border border-transparent hover:from-cyan-700 hover:to-teal-700 transition-all duration-200 shadow-sm shadow-cyan-600/20 hover:shadow-md hover:shadow-cyan-600/25 active:scale-[0.98];
   }
 
   .status-badge {
-    @apply px-2 py-1 rounded-sm text-xs font-bold uppercase tracking-wider border;
+    @apply px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider border;
   }
   
   .status-badge.active {
-    @apply bg-emerald-100 text-emerald-800 border-emerald-300;
+    @apply bg-emerald-50 text-emerald-700 border-emerald-200;
   }
   
   .status-badge.pending {
-    @apply bg-amber-100 text-amber-800 border-amber-300;
+    @apply bg-amber-50 text-amber-700 border-amber-200;
   }
   
   .status-badge.inactive {
-    @apply bg-slate-200 text-slate-800 border-slate-300;
+    @apply bg-slate-100 text-slate-600 border-slate-200;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes popIn {
+    from {
+      opacity: 0;
+      transform: scale(0.96) translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
   }
 
   @keyframes shimmer {
     100% {
       transform: translateX(100%);
     }
+  }
+
+  .animate-pop-in {
+    animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
   @keyframes slideUp {

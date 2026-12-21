@@ -94,7 +94,7 @@ export const ROUTE_PERMISSIONS = {
   '/enquiry-follow-up': [ROLES.ADMIN, ROLES.STAFF],
   '/medical-reps': [ROLES.ADMIN, ROLES.DOCTOR, ROLES.STAFF],
   '/test-reports': [ROLES.ADMIN, ROLES.STAFF, ROLES.PATIENT],
-  '/inventory': [ROLES.ADMIN, ROLES.STAFF],
+  '/inventory': [ROLES.ADMIN, ROLES.DOCTOR, ROLES.STAFF],
   '/pricing': [ROLES.ADMIN],
   '/settings': [ROLES.ADMIN],
   '/settings/billing': [ROLES.ADMIN],

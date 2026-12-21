@@ -4,6 +4,7 @@ import {
   AlertTriangle, FileText, CheckCircle2, ChevronDown, Clock, ShieldAlert, Heart,
   Upload, Image as ImageIcon, Eye, FileImage, Sparkles, Check, Paperclip, ZoomIn, Download
 } from 'lucide-react';
+import { toast } from 'react-toastify';
 import { ContextProvider } from '../../context/store';
 import { 
   createPrescription, 
@@ -15,6 +16,14 @@ import {
   MEDICATION_ROUTES, 
   PRESCRIPTION_STATUSES
 } from '../../services/prescriptions';
+import {
+  loadInventory,
+  addInventoryItem,
+  deductInventoryForPrescription,
+  getSiblingBrands,
+  getStockStatus,
+} from '../../services/inventory';
+import { MedicineAutocompleteInput } from './MedicineAutocompleteInput';
 
 const emptyMedication = () => ({
   medicineName: '',
@@ -150,6 +159,18 @@ export const PrescriptionModal = ({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [inventoryItems, setInventoryItems] = useState([]);
+  const [deductStockOnSave, setDeductStockOnSave] = useState(true);
+
+  // Keep clinic medicine inventory in sync while modal is open
+  useEffect(() => {
+    if (!isOpen) return;
+    setDeductStockOnSave(!initialData);
+    const syncInventory = () => setInventoryItems(loadInventory());
+    syncInventory();
+    window.addEventListener('medicineInventoryUpdated', syncInventory);
+    return () => window.removeEventListener('medicineInventoryUpdated', syncInventory);
+  }, [isOpen, initialData]);
 
   // Auto-fill form on open or when initialData changes
   useEffect(() => {
@@ -252,6 +273,52 @@ export const PrescriptionModal = ({
     }
 
     setMedications(updated);
+  };
+
+  const handleSelectInventoryMedicine = (index, invItem) => {
+    const updated = [...medications];
+    const current = updated[index] || emptyMedication();
+    const matchedFreq = FREQUENCIES.find((f) => f.value === invItem.defaultFrequency);
+    const validForm = DOSAGE_FORMS.includes(invItem.dosageForm) ? invItem.dosageForm : current.dosageForm;
+    const validRoute = MEDICATION_ROUTES.includes(invItem.route) ? invItem.route : current.route;
+    const validTiming = MEAL_TIMINGS.includes(invItem.defaultTiming) ? invItem.defaultTiming : current.timing;
+
+    updated[index] = {
+      ...current,
+      inventoryItemId: invItem.id,
+      medicineName: invItem.brandName || current.medicineName,
+      genericName: invItem.genericName || current.genericName,
+      strength: invItem.strength || current.strength,
+      dosageForm: validForm,
+      route: validRoute,
+      dosage: invItem.defaultDosage || current.dosage,
+      frequency: matchedFreq ? matchedFreq.value : current.frequency,
+      frequencyDetails: matchedFreq ? matchedFreq.details : current.frequencyDetails,
+      timing: validTiming,
+      instructions: invItem.defaultInstructions || current.instructions,
+    };
+
+    setMedications(updated);
+  };
+
+  const handleQuickAddToInventory = (index, brandName) => {
+    const med = medications[index] || {};
+    const saved = addInventoryItem({
+      brandName: brandName.trim(),
+      genericName: med.genericName?.trim() || brandName.trim(),
+      strength: med.strength?.trim() || '',
+      dosageForm: med.dosageForm || 'Tablet',
+      route: med.route || 'Oral',
+      stockQty: 0,
+      unit: 'Strips',
+      minStockLevel: 10,
+      defaultDosage: med.dosage || '1 tablet',
+      defaultFrequency: med.frequency || 'TDS',
+      defaultTiming: med.timing || 'After Food',
+      defaultInstructions: med.instructions || '',
+    });
+    setInventoryItems(loadInventory());
+    toast.success(`Saved "${saved.brandName}" to Medicine Inventory`);
   };
 
   // Scanned Attachments Handlers
@@ -394,11 +461,30 @@ export const PrescriptionModal = ({
     };
 
     try {
+      let savedRx = null;
       if (initialData?._id || initialData?.id) {
-        await updatePrescription(token, initialData._id || initialData.id, payload);
+        savedRx = await updatePrescription(token, initialData._id || initialData.id, payload);
       } else {
-        await createPrescription(token, payload);
+        savedRx = await createPrescription(token, payload);
       }
+
+      // Real-world pharmacy sync: deduct prescribed qty from inventory & record ledger entry
+      if (activeTab === 'digital' && deductStockOnSave) {
+        const rxRef =
+          savedRx?.data?.prescriptionNumber ||
+          savedRx?.prescriptionNumber ||
+          `RX-${Date.now().toString().slice(-6)}`;
+        const pName = activePatient?.full_name || activePatient?.name || '';
+        const deductions = deductInventoryForPrescription({
+          medications,
+          reference: rxRef,
+          patientName: pName,
+        });
+        if (deductions.length > 0) {
+          toast.info(`Updated inventory stock for ${deductions.length} medicine(s)`);
+        }
+      }
+
       if (onSuccess) onSuccess();
       onClose();
     } catch (err) {
@@ -877,14 +963,19 @@ export const PrescriptionModal = ({
                       {/* Main Medicine Name, Composition & Strength */}
                       <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                         <div className="md:col-span-2">
-                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Medicine Name *</label>
-                          <input
-                            type="text"
-                            placeholder="e.g. Tretinoin Cream 0.05% / Minoxidil 5%"
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1 flex items-center justify-between gap-2">
+                            <span>Medicine Name *</span>
+                            <span className="text-[10px] font-semibold text-cyan-700">
+                              Type name or generic (e.g. Paracetamol)
+                            </span>
+                          </label>
+                          <MedicineAutocompleteInput
                             value={med.medicineName}
-                            onChange={(e) => handleMedicationChange(index, 'medicineName', e.target.value)}
+                            inventory={inventoryItems}
                             required
-                            className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:border-blue-600 outline-none"
+                            onChange={(val) => handleMedicationChange(index, 'medicineName', val)}
+                            onSelectMedicine={(invItem) => handleSelectInventoryMedicine(index, invItem)}
+                            onQuickAddToInventory={(brandName) => handleQuickAddToInventory(index, brandName)}
                           />
                         </div>
 
@@ -1008,9 +1099,92 @@ export const PrescriptionModal = ({
                           className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:bg-white outline-none"
                         />
                       </div>
+
+                      {/* Real-world Inventory Stock Status & 1-Click Same-Generic Brand Switcher */}
+                      {(() => {
+                        const linkedItem =
+                          inventoryItems.find((i) => med.inventoryItemId && i.id === med.inventoryItemId) ||
+                          inventoryItems.find(
+                            (i) =>
+                              med.medicineName &&
+                              (i.brandName || '').toLowerCase() === med.medicineName.trim().toLowerCase()
+                          );
+                        const siblings = linkedItem
+                          ? getSiblingBrands(linkedItem.genericName, linkedItem.id, inventoryItems)
+                          : getSiblingBrands(med.genericName, '', inventoryItems);
+
+                        if (!linkedItem && siblings.length === 0) return null;
+
+                        const status = linkedItem ? getStockStatus(linkedItem) : null;
+                        const requestedQty = Number(med.quantity) || 0;
+                        const isOverStock = linkedItem && requestedQty > (Number(linkedItem.stockQty) || 0);
+
+                        return (
+                          <div className="pt-2 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                            <div className="flex flex-wrap items-center gap-2">
+                              {linkedItem && (
+                                <span
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold border ${
+                                    status === 'OUT'
+                                      ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                      : status === 'LOW'
+                                      ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                      : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  }`}
+                                >
+                                  Stock: {linkedItem.stockQty} {linkedItem.unit}
+                                  {linkedItem.rackLocation ? ` • ${linkedItem.rackLocation}` : ''}
+                                </span>
+                              )}
+                              {isOverStock && (
+                                <span className="text-amber-700 font-bold">
+                                  Requested ({requestedQty}) exceeds stock ({linkedItem.stockQty})
+                                </span>
+                              )}
+                            </div>
+
+                            {siblings.length > 0 && (
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="text-[10px] font-bold text-slate-500">
+                                  Switch {linkedItem?.genericName || med.genericName} brand:
+                                </span>
+                                {siblings.slice(0, 4).map((alt) => (
+                                  <button
+                                    key={alt.id}
+                                    type="button"
+                                    onClick={() => handleSelectInventoryMedicine(index, alt)}
+                                    className="px-2 py-0.5 rounded-lg bg-white hover:bg-cyan-50 border border-slate-200 hover:border-cyan-300 text-slate-700 hover:text-cyan-800 text-[10px] font-bold transition-colors cursor-pointer"
+                                    title={`Switch to ${alt.brandName} (${alt.strength})`}
+                                  >
+                                    {alt.brandName} ({alt.stockQty})
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
                   ))}
                 </div>
+
+                {/* Auto-deduct Inventory Toggle */}
+                <label className="flex items-center justify-between gap-3 p-3 bg-cyan-50/60 border border-cyan-100 rounded-xl cursor-pointer select-none">
+                  <div>
+                    <span className="text-xs font-extrabold text-cyan-950 block">
+                      Auto-deduct prescribed quantity from clinic inventory
+                    </span>
+                    <span className="text-[11px] text-cyan-800/80 font-medium">
+                      Automatically updates brand stock &amp; records a DISPENSED_RX entry in the Stock Ledger when saved.
+                    </span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={deductStockOnSave}
+                    onChange={(e) => setDeductStockOnSave(e.target.checked)}
+                    className="w-4 h-4 accent-cyan-600 rounded cursor-pointer shrink-0"
+                  />
+                </label>
               </div>
 
               {/* Section 4: Advice, Diagnostic Tests & Follow-Up */}
